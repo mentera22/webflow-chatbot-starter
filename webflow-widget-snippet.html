@@ -1,0 +1,65 @@
+<!-- Webflow Chatbot Widget (paste into Footer Code or an Embed) -->
+<script>
+(() => {
+  const API_URL = "https://your-app.onrender.com/chat"; // ← change to your deployed endpoint
+
+  const css = `
+  .wf-bot-btn{position:fixed;right:20px;bottom:20px;border:0;border-radius:999px;
+    padding:12px 14px;font:14px system-ui;cursor:pointer;background:#111;color:#fff;
+    box-shadow:0 6px 24px rgba(0,0,0,.18);z-index:9999}
+  .wf-bot-panel{position:fixed;right:20px;bottom:80px;width:340px;max-width:94vw;height:460px;
+    background:#fff;border:1px solid #e5e7eb;border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.2);
+    display:none;overflow:hidden;z-index:9999}
+  .wf-bot-header{background:linear-gradient(135deg,#0f1115,#2f3a46);color:#fff;padding:12px 14px;font:600 14px system-ui}
+  .wf-bot-log{height:330px;overflow:auto;padding:12px;font:14px/1.45 system-ui;color:#111;background:#fafafa}
+  .wf-bot-form{display:flex;gap:8px;padding:10px;border-top:1px solid #eee;background:#fff}
+  .wf-bot-input{flex:1;padding:10px;border:1px solid #d1d5db;border-radius:10px}
+  .wf-bot-send{padding:10px 14px;border:0;border-radius:10px;background:#111;color:#fff;cursor:pointer}
+  `;
+  const style = document.createElement("style"); style.textContent = css; document.head.appendChild(style);
+
+  const panel = document.createElement("div"); panel.className = "wf-bot-panel";
+  panel.innerHTML = `
+    <div class="wf-bot-header">Chat with us</div>
+    <div class="wf-bot-log" id="wf-log"></div>
+    <form class="wf-bot-form" id="wf-form" autocomplete="off">
+      <input id="wf-input" class="wf-bot-input" placeholder="Type your message..." />
+      <button class="wf-bot-send" type="submit">Send</button>
+    </form>`;
+  document.body.appendChild(panel);
+
+  const btn = document.createElement("button");
+  btn.className = "wf-bot-btn"; btn.textContent = "Chat"; btn.setAttribute("aria-label","Open chat");
+  document.body.appendChild(btn);
+
+  const logEl = () => document.getElementById("wf-log");
+  const add = (who, text) => {
+    const d = document.createElement("div");
+    d.textContent = `${who}: ${text}`;
+    logEl().appendChild(d);
+    logEl().scrollTop = logEl().scrollHeight;
+  };
+
+  btn.onclick = () => { panel.style.display = (panel.style.display === "block") ? "none" : "block"; };
+
+  const form = document.getElementById("wf-form");
+  const input = document.getElementById("wf-input");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = input.value.trim(); if (!text) return;
+    add("You", text); input.value = ""; add("Bot", "…");
+    try {
+      const r = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text })
+      });
+      const j = await r.json();
+      logEl().lastChild.textContent = `Bot: ${j.reply || "(no reply)"}`;
+    } catch {
+      logEl().lastChild.textContent = "Bot: (connection error)";
+    }
+  });
+})();
+</script>
